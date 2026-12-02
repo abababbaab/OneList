@@ -5,6 +5,10 @@ import cookieParser from 'cookie-parser';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import db from './db.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.join(__dirname, '../client/dist');
 
 const app=express();
 const PORT=Number(process.env.PORT||4000);
@@ -143,6 +147,9 @@ app.patch('/api/lists/:lid/items/:iid',wrap((req,res)=>{
  db.prepare('UPDATE shop_list_items SET quantity=?,is_purchased=? WHERE shop_list_id=? AND item_id=?').run(qty,checked,l.id,iid);res.json({ok:true});
 }));
 app.delete('/api/lists/:lid/items/:iid',wrap((req,res)=>{const l=listFor(int(req.params.lid));if(!l)return fail(res,'List not found',404);if(!authorize(req,res,l.family_group_id))return;db.prepare('DELETE FROM shop_list_items WHERE shop_list_id=? AND item_id=?').run(l.id,int(req.params.iid));res.json({ok:true})}));
+app.use(express.static(clientDist));
+app.get(/^(?!\/api).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+
 app.use((err,req,res,next)=>{
  if(err.code?.startsWith('SQLITE_CONSTRAINT'))return fail(res,'Duplicate or invalid database value',409);
  if(err instanceof SyntaxError && 'body' in err)return fail(res,'Invalid JSON');
